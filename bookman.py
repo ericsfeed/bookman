@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bookman: a private, local bookmark manager for Safari.
+"""Bookman: a personal bookmark manager for Safari.
 
 Standard library only. Listens on 127.0.0.1 only. Data lives outside the code,
 in the data folder (see "Data folder" below). It makes no outbound connections unless
