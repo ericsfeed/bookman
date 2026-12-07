@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Bookman Help</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<!-- Bookman's Help page: a plain static file, served at /help. The command lists are copies of
+     what `bookman help` prints; tests/test_bookman.py checks they stay in step. -->
+<body class="help">
+<header class="top">
+  <h1>Bookman Help</h1>
+  <nav class="tools"><a class="button" href="/">Back to Bookman</a></nav>
+</header>
+<main class="help">
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#intro">Introduction</a></li>
+    <li><a href="#import">Import guide</a>
+      <ol>
+        <li><a href="#ways">Two ways in: ingest or a file</a></li>
+        <li><a href="#ingest">Ingest: reading the browsers directly</a></li>
+        <li><a href="#fda">Full Disk Access</a></li>
+        <li><a href="#files">Importing a file</a></li>
+        <li><a href="#safari">What a Safari import does</a></li>
+        <li><a href="#chrome">What a Chrome or Firefox import does</a></li>
+        <li><a href="#rules">Rules that apply to every import</a></li>
+        <li><a href="#folders">How folders become tags</a></li>
+        <li><a href="#dates">Dates</a></li>
+        <li><a href="#refused">Files Bookman refuses</a></li>
+        <li><a href="#restore">Restoring a backup</a></li>
+      </ol>
+    </li>
+    <li><a href="#commands">Commands</a></li>
+    <li><a href="#tech">Technical overview</a></li>
+  </ol>
+</nav>
+
+<section id="intro">
+<h2>Introduction</h2>
+<p>Bookman is a private bookmark manager for your Mac. Bring in the bookmarks you already have in Safari,
+Chrome and Firefox, and it gives you one fast place to search, sort, tag and tidy them, with everything kept on your Mac.</p>
+
+<ul>
+  <li><b>Inbox:</b> bookmarks you haven't tagged yet. Tag a bookmark or archive it and it leaves the Inbox.</li>
+  <li><b>Tags:</b> your own tags, plus folder tags that mirror your browsers' folders.
+    Tag one bookmark with <b>Edit</b>, or many at once by ticking them.</li>
+  <li><b>Rules:</b> tag bookmarks automatically by site, for example github.com → dev.</li>
+  <li><b>Archive:</b> hide bookmarks without deleting them. Only archived bookmarks can be deleted.</li>
+  <li><b>Search:</b> press <kbd>/</kbd> and type. Every word must appear in the title, link, tags or notes.</li>
+</ul>
+<p>Bookman reads your browsers but never writes to them: changes you make here stay in Bookman.
+To take your bookmarks back to Safari, use <b>Export › For Safari (.html)</b>.</p>
+
+<div class="callout">
+<p><b>Getting your bookmarks in takes a step from you.</b> Bookman can't see your browsers' bookmarks on its own.</p>
+<ul>
+  <li><b>Automatic import needs a special permission.</b> macOS keeps Safari's bookmarks private, so to read them
+    directly, you must give <b>Full Disk Access</b> to Bookman Ingest (or to Terminal) in System Settings.
+    It's a broad permission: it lets that app read almost everything in your account, not just bookmarks.
+    Chrome and Firefox usually don't need it. <a href="#fda">What it means, and how to grant it</a>.</li>
+  <li><b>Or use no special permissions at all:</b> copy Safari's bookmarks file in Finder, or export from your browser,
+    then click <b>Import</b>. It takes a minute. <a href="#ways">Both ways, compared</a>.</li>
+  <li><b>Either way, it's not continuous.</b> Bookman doesn't watch your browsers. Bookmarks you add there appear in
+    Bookman the next time you run an ingest or import.</li>
+</ul>
+</div>
+</section>
+
+<section id="import">
+<h2>Import guide</h2>
+
+<h3 id="ways">Two ways in: ingest or a file</h3>
+<table class="mini guide">
+  <thead><tr><th></th><th>Ingest</th><th>Import a file</th></tr></thead>
+  <tbody>
+    <tr><th>What it reads</th><td>The browsers' own bookmark files, directly</td><td>A file you copied or exported</td></tr>
+    <tr><th>How</th><td><code>bookman ingest</code> in Terminal, or <b>Bookman Ingest</b> in Spotlight</td>
+      <td><b>Import</b> in Bookman, or <code>bookman import FILE</code></td></tr>
+    <tr><th>Permissions</th><td>Safari needs Full Disk Access</td><td>None</td></tr>
+    <tr><th>Best for</th><td>Keeping up to date with one step</td><td>Avoiding Full Disk Access</td></tr>
+  </tbody>
+</table>
+<p>Both do the same thing to your bookmarks. Both are safe to repeat as often as you like: each one
+<b>shows a preview first</b>, <b>saves a backup</b> before applying, and <b>only adds or flags bookmarks, never deletes them</b>.</p>
+
+<h3 id="ingest">Ingest: reading the browsers directly</h3>
+<table class="mini guide">
+  <thead><tr><th>Browser</th><th>File read</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>Safari</td><td><code>~/Library/Safari/Bookmarks.plist</code></td>
+      <td>Needs Full Disk Access. Includes the Reading List and dates.</td></tr>
+    <tr><td>Chrome</td><td><code>~/Library/Application Support/Google/Chrome/*/Bookmarks</code></td>
+      <td>Every profile, with dates and folders.</td></tr>
+    <tr><td>Firefox</td><td><code>~/Library/Application Support/Firefox/Profiles/*/places.sqlite</code></td>
+      <td>Every profile. Read from a temporary copy, because Firefox locks the file while it runs.
+        Firefox's own tags and saved searches aren't imported.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><code>bookman ingest</code> previews every browser it finds. Add <code>--yes</code> to apply.
+    Name browsers to limit it: <code>bookman ingest safari chrome --yes</code>.</li>
+  <li><b>Bookman Ingest</b> (Spotlight) applies all browsers at once, shows a summary, and offers to open Bookman.
+    If macOS refuses access, it explains why and offers the file import instead.</li>
+  <li>A browser that isn't installed is skipped. Bookman only reads these files and never changes them.</li>
+  <li>Other Chromium browsers (Edge, Brave and so on) aren't read directly. Export from them and import the file.</li>
+</ul>
+
+<h3 id="fda">Full Disk Access</h3>
+<p>macOS protects Safari's folder, so reading <code>Bookmarks.plist</code> directly needs Full Disk Access for the app
+that runs Bookman: <b>Terminal</b> if you run <code>bookman ingest</code>, or <b>Bookman Ingest</b>.</p>
+<ul>
+  <li><b>It's broad.</b> It lets that app read almost everything in your account, not just bookmarks. Bookman
+    reads only the three files above, and the code is there for you to check, but grant it only if you trust the code.</li>
+  <li><b>Prefer granting it to Bookman Ingest over Terminal.</b> Granted to Terminal, it applies to everything you run there.</li>
+  <li><b>It trusts the code folder.</b> Bookman Ingest runs whatever <code>bookman.py</code> contains, so keep that folder somewhere only you write to.</li>
+  <li><b>To grant it:</b> System Settings › Privacy &amp; Security › Full Disk Access, then turn on the app.
+    Bookman Ingest is in your own Applications folder (<code>~/Applications</code>): click <b>+</b> to add it.
+    After rebuilding the apps with <code>bookman install</code>, turn Bookman Ingest off and on again there.</li>
+  <li><b>You can avoid it entirely</b> by importing a copied file instead, as described next.</li>
+</ul>
+
+<h3 id="files">Importing a file</h3>
+<p>Click <b>Import</b>, choose where the file is from, then choose the file. You'll see a preview with examples of each
+kind of change. Click <b>Apply import</b> to make them, or <b>Cancel</b>.</p>
+<table class="mini guide">
+  <thead><tr><th>From</th><th>File</th><th>How to get it</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="2">Safari</td><td><b>Bookmarks.plist</b> (best)</td>
+      <td>In Finder, press ⇧⌘G, go to <code>~/Library/Safari</code>, and <b>Option-drag</b> Bookmarks.plist
+        into your data folder. Option-drag makes a copy and leaves Safari's file alone. Includes dates and the Reading List.</td></tr>
+    <tr><td>Safari export (.zip or .html)</td>
+      <td>Safari › File › Export › Bookmarks. Has no dates and leaves out the Reading List.</td></tr>
+    <tr><td>Chrome or Firefox</td><td>Exported .html</td>
+      <td>Chrome: <code>chrome://bookmarks</code> › ⋮ › Export bookmarks.
+        Firefox: Bookmarks › Manage Bookmarks › Import and Backup › Export Bookmarks to HTML.
+        Edge, Brave and others work the same way.</td></tr>
+  </tbody>
+</table>
+<p>In Terminal: <code>bookman import FILE</code> previews a Safari file, <code>--chrome</code> marks a Chrome or Firefox
+export, and <code>--yes</code> applies. Files can be up to about 24 MB in the page, and 32 MB from Terminal.</p>
+
+<h3 id="safari">What a Safari import does</h3>
+<p>A Safari import treats Safari as the source of truth for its own bookmarks, while keeping everything you've done in Bookman.</p>
+<table class="mini guide">
+  <thead><tr><th>In the preview</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>New</td><td>Not in Bookman yet: added.</td></tr>
+    <tr><td>Updated from Safari</td><td>The title or folder changed in Safari: Bookman follows.</td></tr>
+    <tr><td>Keeping your edited title</td><td>The title changed in Safari, but you'd edited it in Bookman: yours is kept.</td></tr>
+    <tr><td>Back in Safari</td><td>Was missing from an earlier import and has reappeared: the flag is cleared.</td></tr>
+    <tr><td>No longer in Safari</td><td>Missing from this import: <b>flagged, not deleted</b>. Review them under <b>Not in Safari any more</b>.</td></tr>
+    <tr><td>Already archived</td><td>Updated quietly, but stays in the Archive.</td></tr>
+    <tr><td>Get an earlier, real date</td><td>Safari knows an earlier date added: Bookman uses it (see <a href="#dates">Dates</a>).</td></tr>
+    <tr><td>Skipped</td><td>The link isn't valid: for example empty, too long, containing spaces, or with no <code>scheme:</code> at the start.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>Never changed:</b> your own tags, notes, and titles you've edited.</li>
+  <li><b>Bookmarks from Chrome, Firefox or added in Bookman</b> are never flagged as missing from Safari.</li>
+  <li><b>Reading List:</b> an import without it (Safari's export) doesn't flag Reading List items as missing.</li>
+  <li>Bookman remembers Safari's order, so you can sort by <b>Safari order</b>.</li>
+</ul>
+
+<h3 id="chrome">What a Chrome or Firefox import does</h3>
+<ul>
+  <li><b>New bookmarks</b> are added, with their real dates. They show under <b>Not from Safari</b>.</li>
+  <li><b>Bookmarks you already have</b> get the browser's folders as extra tags, and its date if that's earlier.
+    Nothing else changes: not titles, not notes, not Safari tracking.</li>
+  <li><b>Nothing is flagged as missing.</b> A bookmark you delete in Chrome or Firefox stays in Bookman.</li>
+  <li><b>Folder tags are only added.</b> If you move a bookmark to another folder in the browser, it keeps the old folder tag too.</li>
+  <li>An exported .html file from Firefox or another browser is tagged under <code>Chrome/…</code>.
+    Ingest tags Firefox bookmarks under <code>Firefox/…</code>.</li>
+</ul>
+
+<h3 id="rules">Rules that apply to every import</h3>
+<ul>
+  <li><b>Matching:</b> a bookmark is "the same" if its link is identical, ignoring upper or lower case in the
+    <code>https://</code> part and the site name. So <code>http://</code> and <code>https://</code> versions are separate bookmarks.
+    A link that appears more than once in the file counts once.</li>
+  <li><b>Backups:</b> once you have bookmarks, the database is saved to <code>backups/</code> before every import is applied. The last 3 are kept.
+    If your disk is too full for the backup and the changes, Bookman says so before changing anything. If deleting older backups would make room, the Import panel offers to, keeping the newest; nothing is deleted unless you agree.</li>
+  <li><b>Auto-tag rules</b> run on bookmarks the import adds. To apply them to existing ones, use <b>Rules › Apply rules to all bookmarks</b>.</li>
+  <li><b>Archived bookmarks stay archived.</b> A bookmark you <em>deleted</em> comes back as a visible bookmark if it's still
+    in the browser, which is why archiving is usually better.</li>
+  <li><b>Links that aren't web pages</b>, such as bookmarklets, are imported but shown as text, since they can't be opened from here.</li>
+  <li><b>Inbox:</b> folder tags don't count as your tags, so imported bookmarks wait in the Inbox until you tag them.</li>
+</ul>
+
+<h3 id="folders">How folders become tags</h3>
+<p>Each browser's folders become nested tags under the browser's name. Click ▸ in the sidebar to open them.</p>
+<table class="mini guide">
+  <thead><tr><th>In the browser</th><th>Tag in Bookman</th></tr></thead>
+  <tbody>
+    <tr><td>Safari › Favorites › Work</td><td><code>Safari/Favorites/Work</code></td></tr>
+    <tr><td>Safari › Bookmarks Menu</td><td><code>Safari/Bookmarks Menu</code></td></tr>
+    <tr><td>Safari's Reading List</td><td><code>Safari/Reading List</code></td></tr>
+    <tr><td>Chrome › Bookmarks Bar › News</td><td><code>Chrome/Bookmarks Bar/News</code></td></tr>
+    <tr><td>Chrome › Other Bookmarks (top level)</td><td><code>Chrome</code></td></tr>
+    <tr><td>Firefox › Bookmarks Toolbar</td><td><code>Firefox/Bookmarks Toolbar</code></td></tr>
+  </tbody>
+</table>
+<p>A <code>/</code> in a folder name becomes <code>-</code>. Folder tags can't be renamed in Bookman: rename the folder in the browser
+and import again. A Safari import replaces a bookmark's Safari folder tags with its current folders.</p>
+
+<h3 id="dates">Dates</h3>
+<ul>
+  <li><b>Safari's Bookmarks.plist:</b> Safari's own "date added" if it has one. Otherwise, the date iCloud first stored
+    the bookmark: bookmarks synced together share that date, so it means "added on or before".</li>
+  <li><b>Chrome and Firefox:</b> their real date added.</li>
+  <li><b>Safari's export:</b> no dates, so new bookmarks get the import date, and sorting by date falls back to Safari's order.</li>
+  <li><b>A date only ever moves earlier.</b> Importing never makes a bookmark look newer than it is.</li>
+</ul>
+
+<h3 id="refused">Files Bookman refuses</h3>
+<ul>
+  <li>A Chrome or Firefox export chosen as <b>Safari</b>, or a Safari file chosen as <b>Chrome</b>: pick the other source.</li>
+  <li><b>Bookman's own .html export.</b> It's meant for importing into Safari. To restore Bookman, use the .json backup.</li>
+  <li>Files that aren't bookmarks, can't be read, or are too large.</li>
+</ul>
+
+<h3 id="restore">Restoring a backup</h3>
+<p><b>Export › Full backup (.json)</b> saves everything: tags, notes, dates and archived state.
+To restore it, run <code>bookman restore FILE.json</code>. This only works into an empty database, so it can't
+mix with or overwrite existing bookmarks: use <b>Settings › Delete all data</b> first, or choose a new data folder.</p>
+<p>The automatic backups in <code>backups/</code> are complete database copies. To use one, stop Bookman and copy it over
+<code>bookman.db</code> in the data folder.</p>
+</section>
+
+<section id="commands">
+<h2>Commands</h2>
+<p>For Terminal. <code>bookman help</code> prints the same lists. You can do all of this without Terminal too:
+open Bookman from Spotlight, and use <b>Bookman Ingest</b> or <b>Import</b> to bring bookmarks in.</p>
+<h3>Commands you'll use</h3>
+<pre>bookman                      start Bookman (if needed) and open it in Safari
+bookman help                 show this help
+bookman ingest [safari|chrome|firefox|all] [--yes]
+                             bring in bookmarks straight from the browsers' own
+                             files: preview the changes, or apply them with --yes.
+                             Safari needs Full Disk Access (see Help in Bookman)</pre>
+<h3>Other commands</h3>
+<p>For importing a file, backups, site icons and setting up.</p>
+<pre>bookman import FILE [--chrome] [--yes]
+                             preview (with --yes, apply) a file you copied: Safari's
+                             Bookmarks.plist or export, or a Chrome export with --chrome
+bookman restore FILE.json    load a Bookman JSON export into an empty database
+bookman icons [on|off]       fetch missing site icons now (contacts each bookmarked
+                             site), or turn background icon fetching on or off
+bookman where                show where the data folder is
+bookman install [--data DIR] add the `bookman` command, plus Bookman.app and
+                             Bookman Ingest.app in ~/Applications for Spotlight
+bookman uninstall            remove them again (your data is kept)
+bookman serve                run the server in the foreground (for troubleshooting)</pre>
+</section>
+
+<section id="tech">
+<h2>Technical overview</h2>
+<p>For the curious: how Bookman works, where it keeps your data, and what it can and can't reach.</p>
+<dl>
+  <dt>What runs</dt>
+  <dd>One Python program, <code>bookman.py</code>, using only Python's standard library and Apple's own Python
+    (<code>/usr/bin/python3</code>). It runs a small web server on your Mac, and this page is its interface.
+    There's no installer, no downloaded code and no automatic update.</dd>
+
+  <dt>Local only</dt>
+  <dd>The server listens on <code>127.0.0.1</code>, so other computers can't connect to it.
+    Each account on the Mac has its own port, and <code>bookman</code> only opens a Bookman that belongs to your account.
+    It starts when you open Bookman and stops by itself after 10 minutes without a visible Bookman tab.
+    <b>Other accounts on this Mac</b> can connect while it runs, and read or change your bookmarks. On a Mac only you
+    use, that adds nothing. On a shared Mac, close the Bookman tab when you're done.</dd>
+
+  <dt>Protection from websites</dt>
+  <dd>Other websites open in your browser can't read or change your bookmarks. Every request needs a random token
+    that's new each time Bookman starts, and must come from Bookman's own page.
+    The page loads nothing from the internet, and titles and notes are always shown as plain text.</dd>
+
+  <dt>Where your data is</dt>
+  <dd>In your data folder, readable only by your account. It's <code>~/Library/Application Support/Bookman</code>
+    unless you chose another with <code>bookman install --data</code>; <code>bookman where</code> shows yours.
+    <ul>
+      <li><code>bookman.db</code>: a SQLite database with your bookmarks, tags, notes, rules and site icons.</li>
+      <li><code>backups/</code>: the last 3 copies of the database, saved before each import and upgrade.</li>
+      <li><code>bookman.log</code>: start and stop times and errors. Never links or titles.</li>
+    </ul>
+    <b>Settings › Your data</b> shows how much is kept and lets you delete it.</dd>
+
+  <dt>Network</dt>
+  <dd>None, unless you turn on <b>site icons</b> in Settings. Then Bookman contacts each bookmarked site directly
+    to fetch its icon, which lets those sites and your network see which sites you've bookmarked.
+    It never contacts devices on your own network, and never uses a third-party service.
+    These requests identify themselves as Safari, so they blend in with ordinary visits rather than revealing that you use Bookman.</dd>
+
+  <dt>Special permissions</dt>
+  <dd>Only one, and only for one feature: reading Safari's bookmarks directly needs
+    <a href="#fda">Full Disk Access</a>. Nothing in Bookman needs an administrator password.</dd>
+</dl>
+</section>
+
+</main>
+</body>
+</html>

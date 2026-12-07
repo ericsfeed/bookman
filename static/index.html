@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="bookman-token" content="{{TOKEN}}">
+<title>Bookman</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <h1>Bookman</h1>
+  <input id="search" type="search" placeholder="Search titles, links, tags and notes  ( / )" autocomplete="off" spellcheck="false" aria-label="Search">
+  <label class="ctl">Sort
+    <select id="sort">
+      <option value="added">Date added</option>
+      <option value="title">Title</option>
+      <option value="site">Site</option>
+      <option value="order">Safari order</option>
+      <option value="updated">Last edited</option>
+    </select>
+  </label>
+  <button id="dir" type="button" title="Reverse order">↓</button>
+  <label class="ctl">Group
+    <select id="group">
+      <option value="none">None</option>
+      <option value="site">By site</option>
+      <option value="tag">By tag</option>
+    </select>
+  </label>
+  <nav class="tools">
+    <button type="button" data-panel="add">Add</button>
+    <button type="button" data-panel="import">Import</button>
+    <button type="button" data-panel="export">Export</button>
+    <button type="button" data-panel="tags">Tags</button>
+    <button type="button" data-panel="rules">Rules</button>
+    <button type="button" data-panel="settings">Settings</button>
+    <a class="button" href="/help" target="_blank" rel="noopener">Help</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside id="sidebar" aria-label="Filters"></aside>
+  <main>
+    <div id="banners"></div>
+    <section id="panel" hidden></section>
+    <div id="bulk" hidden></div>
+    <table id="list">
+      <thead>
+        <tr>
+          <th class="sel"><input id="all" type="checkbox" aria-label="Select all shown"></th>
+          <th data-sort="title">Title</th>
+          <th data-sort="site">Site</th>
+          <th>Tags</th>
+          <th data-sort="added">Added</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="count"></p>
+  </main>
+</div>
+<datalist id="taglist"></datalist>
+<div id="status" role="status" aria-live="polite"></div>
+</body>
+</html>

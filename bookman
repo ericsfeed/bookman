@@ -1,0 +1,8 @@
+#!/bin/sh
+# Bookman launcher. Uses Apple's Python so pyenv/conda changes can't break it.
+# -I (isolated mode): Python ignores PYTHON* environment variables and the user's
+# site-packages, and won't import modules planted beside bookman.py. This matters
+# because Bookman Ingest may hold Full Disk Access, which this process inherits.
+here="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
+[ $# -eq 0 ] && set -- open
+exec /usr/bin/python3 -I "$here/bookman.py" "$@"
