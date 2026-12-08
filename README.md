@@ -1,7 +1,9 @@
-# Bookman
+# Bookmark Manager, aka Bookman
 
-A personal bookmark manager for Safari on macOS. Search, sort, tag and triage
-thousands of bookmarks in a fast page in Safari, with nothing leaving your Mac.
+*This is Bookman, short for **bookmark manager**: a personal bookmark manager for Safari on macOS.
+It isn't related to the [Bookman typeface](https://en.wikipedia.org/wiki/Bookman_(typeface)) or other software named Bookman.*
+
+Search, sort, tag and triage thousands of bookmarks in a fast page in Safari, with nothing leaving your Mac.
 
 - **Private by design:** it runs only on your Mac (127.0.0.1) and makes no outgoing connections, unless you choose to fetch site icons (it asks first).
 - **One small program:** a single Python file using only the standard library, with one SQLite database. There's nothing to install from the internet.
