@@ -66,8 +66,31 @@ To keep your data somewhere other than the standard place (`~/Library/Applicatio
 **5. Open Bookman:** type `Bookman` in Spotlight. It opens in Safari. Then see [Quick start](#quick-start) to bring
 your bookmarks in.
 
-To update later: in the Bookman folder, run `git pull` (or download the ZIP again), then `./bookman install`.
-To remove: `bookman uninstall`.
+From now on you won't need Terminal for everyday use. Spotlight has two apps:
+- **Bookman** opens Bookman in Safari (starting it if needed).
+- **Bookman Ingest** reads your browsers' bookmarks and shows what changed (see [Ingest](#ingest-read-browsers-directly)).
+
+If Bookman can't start, for example because your disk is full, the app shows a message saying why.
+
+### Updating, moving or reinstalling
+
+The Spotlight apps are tiny scripts that run the code in your Bookman folder, by its full path. They aren't
+updated by themselves, so **run `./bookman install` again** (in the Bookman folder) whenever:
+- **You update the code** (`git pull`, or a new ZIP), so the apps match it.
+- **You move or rename the Bookman folder.** The apps still point at the old place and stop working.
+- **A Spotlight app does nothing or seems out of date.**
+
+Reinstalling is always safe: it rebuilds the two apps and the `bookman` link, and never touches your bookmarks.
+You don't need to give `--data` again: the folder you chose before is remembered.
+
+After reinstalling:
+- **The new code takes over the next time Bookman starts.** If Bookman is running, close its tab: it stops itself
+  within 10 minutes. Then open it from Spotlight again.
+- **If you gave Bookman Ingest Full Disk Access,** turn it off and on again in **System Settings › Privacy &
+  Security › Full Disk Access**. macOS ties the permission to that exact build of the app.
+
+To remove Bookman: `bookman uninstall` removes the command and both apps. Your data is kept: to delete it, use
+**Settings › Delete all data** in Bookman first.
 
 ### What `install` does
 
