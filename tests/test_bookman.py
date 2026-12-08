@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 import zipfile
@@ -738,6 +739,79 @@ class DatabaseSafetyTests(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(bm.main(["where"]), 1)
         self.assertEqual(err.getvalue(), f"bookman: {bm.BUSY}\n")
+
+
+class RestoreBackupTests(unittest.TestCase):
+    """Settings › Backups › Restore: replaces everything, so it needs "restore" typed, and it can be undone."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = bm.Store(Path(self.tmp.name))
+        self.backups = []
+        for i in range(3):
+            self.store.add(f"https://b{i}.example/", tags=[f"t{i}"])
+            self.backups.append(self.store.backup())
+            time.sleep(0.002)   # backups are named by time
+        self.store.add("https://latest.example/")
+
+    def tearDown(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+    def urls(self):
+        return sorted(b["url"] for b in self.store.bookmarks())
+
+    def test_restore_oldest_and_undo(self):
+        # Saving the current data first rotates out the oldest backup: it must still be restored.
+        r = self.store.restore_backup(self.backups[0].name)
+        self.assertEqual(self.urls(), ["https://b0.example/"])
+        self.assertEqual(self.store.bookmarks()[0]["user_tags"], ["t0"])
+        self.assertFalse(self.backups[0].exists())
+        self.store.restore_backup(r["undo_backup"])
+        self.assertEqual(len(self.urls()), 4)
+        self.store.add("https://after.example/")   # still works normally
+        self.assertEqual(self.store.db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def test_needs_typed_confirmation(self):
+        for body in ({"name": self.backups[1].name}, {"name": self.backups[1].name, "confirm": "yes"},
+                     {"name": self.backups[1].name, "confirm": True}):
+            with self.assertRaises(ValueError):
+                bm._restore_backup(self.store, body)
+        self.assertEqual(len(self.urls()), 4)
+        self.assertEqual(self.store._backup_files(), self.backups)   # not even the undo backup was made
+
+    def test_only_listed_backups(self):
+        for name in ("../bookman.db", "bookman.db", "/etc/hosts", ""):
+            with self.assertRaises(bm.NotFound):
+                self.store.restore_backup(name)
+        self.assertEqual(len(self.urls()), 4)
+
+    def test_damaged_backup_refused(self):
+        self.backups[2].write_bytes(b"garbage" * 500)
+        self.assertIsNone(self.store.data_info()["backup_list"][0]["bookmarks"])   # listed as unreadable
+        with self.assertRaisesRegex(ValueError, "damaged"):
+            self.store.restore_backup(self.backups[2].name)
+        self.assertEqual(len(self.urls()), 4)
+
+    def test_from_the_page(self):
+        srv = bm.App(self.store, 0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+
+        def post(body):
+            c = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=5)
+            c.request("POST", "/api/backups/restore", body=json.dumps(body),
+                      headers={"Host": f"127.0.0.1:{srv.port}", "X-Bookman-Token": srv.token})
+            r = c.getresponse()
+            out = (r.status, json.loads(r.read()))
+            c.close()
+            return out
+
+        self.assertEqual(post({"name": self.backups[1].name})[0], 400)
+        status, body = post({"name": self.backups[1].name, "confirm": "restore"})
+        self.assertEqual((status, body["bookmarks"]), (200, 2))
+        self.assertEqual(body["data"]["backup_list"][0]["name"], body["undo_backup"])
 
 
 class DiskFullTests(unittest.TestCase):

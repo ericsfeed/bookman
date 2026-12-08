@@ -67,7 +67,7 @@ from datetime import datetime
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urljoin, urlsplit, urlunsplit
+from urllib.parse import parse_qs, quote, urljoin, urlsplit, urlunsplit
 
 APP_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = Path.home() / ".config" / "bookman" / "data-dir"
@@ -1498,9 +1498,11 @@ class Store:
         backups = self._backup_files()
         with self.lock:
             n_icons = self.db.execute("SELECT COUNT(*) FROM icons WHERE data IS NOT NULL").fetchone()[0]
+            n_bookmarks = self.db.execute("SELECT COUNT(*) FROM bookmarks").fetchone()[0]
         free = shutil.disk_usage(self.data_dir).free
-        return {"data_dir": str(self.data_dir), "db_bytes": size(self.path),
+        return {"data_dir": str(self.data_dir), "db_bytes": size(self.path), "bookmarks": n_bookmarks,
                 "backups": len(backups), "backup_bytes": sum(size(f) for f in backups),
+                "backup_list": [self._describe_backup(f) for f in reversed(backups)],   # newest first
                 "log_bytes": size(self.log_path), "icons": n_icons,
                 "free_bytes": free, "low_space": free < LOW_SPACE}
 
@@ -1515,6 +1517,64 @@ class Store:
                 if is_disk_full(e, self.data_dir):
                     return False
                 raise
+
+    @staticmethod
+    def _open_backup(path: Path):
+        """A backup, opened read-only: looking at or restoring it never changes it."""
+        return sqlite3.connect(f"file:{quote(str(path))}?mode=ro", uri=True)
+
+    def _describe_backup(self, path: Path) -> dict:
+        """A backup for the Settings list: its file name, when it was saved, and what it holds."""
+        try:
+            saved = datetime.strptime(path.name, "bookman-%Y%m%d-%H%M%S-%f.db").timestamp()
+        except ValueError:
+            saved = path.stat().st_mtime
+        try:
+            con = self._open_backup(path)
+            try:
+                n = con.execute("SELECT COUNT(*) FROM bookmarks").fetchone()[0]
+            finally:
+                con.close()
+        except sqlite3.Error:
+            n = None   # unreadable: shown as such, and restoring it is refused
+        return {"name": path.name, "saved_at": saved, "bookmarks": n, "bytes": path.stat().st_size}
+
+    def restore_backup(self, name: str) -> dict:
+        """Replace ALL current data (bookmarks, tags, notes, rules, settings) with a backup's.
+        Destructive, so the page asks the user to type "restore" first, and the current data is
+        backed up before anything changes: restoring that backup undoes this."""
+        chosen = {f.name: f for f in self._backup_files()}.get(name)
+        if chosen is None:
+            raise NotFound("That backup no longer exists. Nothing was changed.")
+        # Read the backup into memory first: saving the current data as a new backup below
+        # may delete the oldest backup, which could be this one.
+        copy = sqlite3.connect(":memory:")
+        try:
+            try:
+                src = self._open_backup(chosen)
+                try:
+                    if src.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                        raise ValueError("That backup is damaged, so it can't be restored. Nothing was changed.")
+                    if src.execute("PRAGMA user_version").fetchone()[0] > SCHEMA_VERSION:
+                        raise ValueError("That backup was made by a newer version of Bookman. Nothing was changed.")
+                    src.backup(copy)
+                finally:
+                    src.close()
+            except sqlite3.OperationalError:
+                raise
+            except sqlite3.DatabaseError:
+                raise ValueError("That backup is damaged, so it can't be restored. Nothing was changed.")
+            with self.lock:
+                ensure_space(self.data_dir, self.path.stat().st_size + chosen.stat().st_size)
+                before = self.backup()      # the current data, so this can be undone
+                copy.backup(self.db)        # replaces the database's contents in one step
+                self.db.executescript(SCHEMA)   # a backup from an older Bookman: bring it up to date
+                self._migrate()
+                self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+                n = self.db.execute("SELECT COUNT(*) FROM bookmarks").fetchone()[0]
+        finally:
+            copy.close()
+        return {"restored": name, "bookmarks": n, "undo_backup": before.name if before else None}
 
     def delete_backups(self) -> int:
         """Delete the automatic backups. They hold copies of bookmarks you may have deleted since."""
@@ -1896,6 +1956,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/rules/apply": lambda b: {"added": s.apply_rules()},
             "/api/settings/icons": lambda b: _set_icons(s, b),
             "/api/data/delete": lambda b: _delete_data(s, b),
+            "/api/backups/restore": lambda b: _restore_backup(s, b),
             "/api/import/preview": lambda b: s.plan(_b64(b["data"]), _source(b)),
             "/api/import/apply": lambda b: s.apply(_b64(b["data"]), _source(b), b.get("make_room") is True),
         }
@@ -1945,6 +2006,17 @@ def _delete_data(store, body) -> dict:
     store.shrunk = True
     actions[what]()
     return dict(store.data_info(), shrunk=store.shrunk)
+
+
+def _restore_backup(store, body) -> dict:
+    """Settings › Backups › Restore. The page sends confirm="restore" only after the user typed it:
+    checked here too, so nothing else can trigger this by accident."""
+    if body.get("confirm") != "restore":
+        raise ValueError("Restoring a backup needs your confirmation. Nothing was changed.")
+    name = body.get("name")
+    if not isinstance(name, str):
+        raise ValueError("Choose a backup to restore.")
+    return dict(store.restore_backup(name), data=store.data_info())
 
 
 def _source(body) -> str:

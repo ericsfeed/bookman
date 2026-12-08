@@ -836,6 +836,7 @@
               (S.fetchIcons === "on" ? "\n\nSite icons are on, so Bookman will fetch them again. Turn them off above to keep them gone." : "")),
             () => "Site icons deleted."), !d.icons)))),
       h("p", { class: "hint" }, "The log has start and stop times and errors. It never contains links or titles."),
+      backupsSection(d),
       h("h3", {}, "Delete all data"),
       h("p", {}, "Deletes every bookmark, tag, note and rule, plus site icons, backups, the log and your settings. " +
         "It can't be undone. Your browsers' own bookmarks aren't touched, and nor are files you exported (check your Downloads folder)."),
@@ -843,6 +844,38 @@
         () => (prompt(`This permanently deletes all ${S.bookmarks.length} bookmarks and everything else Bookman keeps. ` +
           `Export a full backup first if you might want them back.\n\nType delete to confirm.`) || "").trim().toLowerCase() === "delete",
         () => "All Bookman data deleted.") }, "Delete all data…")));
+  }
+
+  // Settings › Backups: go back to one. It replaces everything, so it's confirmed by typing "restore",
+  // and the server saves the current data as a backup first, so it can be undone.
+  function backupsSection(d) {
+    if (!d.backup_list.length) return null;
+    const when = (t) => new Date(t * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    const count = (n) => n === 1 ? "1 bookmark" : `${n.toLocaleString()} bookmarks`;
+    const restore = (b) => attempt(async () => {
+      const answer = prompt(
+        `Restore the backup from ${when(b.saved_at)}?\n\n` +
+        `This REPLACES ALL of Bookman's current data: your ${count(d.bookmarks)}, with their tags, notes, rules and settings, ` +
+        `become the backup's ${count(b.bookmarks)}. Anything you added or changed since then is lost.\n\n` +
+        `To let you undo it, your current data is saved as a new backup first. Restore that one to go back.\n\n` +
+        `Type restore to confirm.`);
+      if ((answer || "").trim().toLowerCase() !== "restore") { status("Nothing was restored."); return; }
+      const r = await api("/api/backups/restore", { name: b.name, confirm: "restore" });
+      S.selected.clear();
+      await refresh();
+      if (S.panel === "settings") rebuildPanel();
+      status(`Restored the backup from ${when(b.saved_at)}: ${count(r.bookmarks)}.` +
+        (r.undo_backup ? " Your previous data is now the newest backup, if you want it back." : ""));
+    });
+    return h("div", {},
+      h("h3", {}, "Backups"),
+      h("p", {}, "Bookman saves a backup before each import and keeps the newest 3. " +
+        "Restoring one replaces all your current data with it; you're asked to confirm first."),
+      h("table", { class: "mini" }, h("tbody", {}, ...d.backup_list.map((b) =>
+        h("tr", {}, h("td", {}, when(b.saved_at)),
+          h("td", { class: "n" }, b.bookmarks === null ? "unreadable" : `${count(b.bookmarks)}, ${fmtSize(b.bytes)}`),
+          h("td", {}, h("button", { type: "button", class: "quiet danger", onclick: restore(b), disabled: b.bookmarks === null },
+            "Restore…")))))));
   }
 
   // ------------------------------------------------------------ wiring

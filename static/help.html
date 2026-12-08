@@ -226,8 +226,10 @@ and import again. A Safari import replaces a bookmark's Safari folder tags with 
 <p><b>Export › Full backup (.json)</b> saves everything: tags, notes, dates and archived state.
 To restore it, run <code>bookman restore FILE.json</code>. This only works into an empty database, so it can't
 mix with or overwrite existing bookmarks: use <b>Settings › Delete all data</b> first, or choose a new data folder.</p>
-<p>The automatic backups in <code>backups/</code> are complete database copies. To use one, stop Bookman and copy it over
-<code>bookman.db</code> in the data folder.</p>
+<p>To go back to one of the automatic backups (saved before each import), open <b>Settings › Backups</b> and click
+<b>Restore…</b> beside it. <b>This replaces all your current data</b>: bookmarks, tags, notes, rules and settings
+become the backup's, and anything added or changed since is lost. So Bookman asks you to type <code>restore</code>
+to confirm, and saves your current data as a new backup first: restore that one to undo.</p>
 </section>
 
 <section id="commands">

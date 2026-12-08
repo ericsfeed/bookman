@@ -183,6 +183,10 @@ Click **Settings** in the toolbar.
   - **Delete backups:** the automatic copies saved before each import. They can still hold bookmarks you've since deleted.
   - **Clear log:** start and stop times and errors (never links or titles).
   - **Delete icons:** the stored site icons, which show which sites you've bookmarked. If icons are on, they're fetched again.
+- **Backups:** lists the automatic backups, newest first, with how many bookmarks each holds. **Restore…**
+  goes back to one. **This replaces all your current data**: bookmarks, tags, notes, rules and settings become the
+  backup's, and anything added or changed since is lost. You confirm by typing `restore`, and your current data is
+  saved as a new backup first, so restoring that one undoes it.
 - **Delete all data:** deletes every bookmark, tag, note and rule, plus icons, backups, the log and your settings. You confirm by typing `delete`. It can't be undone, so export a full backup first if you might want it.
   It doesn't touch your browsers' bookmarks, files you exported (check Downloads), or files you put in the data folder yourself.
 
@@ -260,7 +264,7 @@ bookman import chrome.html --chrome      # preview a Chrome export (add --yes to
 - **Full backup (.json):** everything, including tags, notes, dates and archived state. Restore it into an empty database with `bookman restore FILE.json`.
 - **For Safari (.html):** a standard bookmarks file Safari can import. It leaves out your tags and notes, and archived bookmarks.
 
-Bookman also keeps the **last 3 databases** in `backups/`, saved before every import and upgrade.
+Bookman also keeps the **last 3 databases** in `backups/`, saved before every import and upgrade. To go back to one, use **Settings › Backups** (see [Settings](#settings)).
 If your data folder isn't backed up, export a full backup now and then and keep it somewhere else. Bookman reminds you after 30 days.
 
 ## Site icons
