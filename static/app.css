@@ -1,12 +1,12 @@
 :root {
-  --bg: #fbfbfa; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #e3e3e0;
+  --bg: #fbfbfa; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #e3e3e0; --line-strong: #c4c4bf;
   --accent: #0a66d8; --accent-soft: #e8f0fc; --warn-bg: #fff6e0; --warn: #8a5a00;
   --danger: #c0352b; --chip: #f0f0ee; --chip-folder: #eef3ea; --row-hover: #f5f7fb;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1c1e; --panel: #242426; --text: #ececee; --muted: #9a9aa0; --line: #3a3a3d;
+    --bg: #1c1c1e; --panel: #242426; --text: #ececee; --muted: #9a9aa0; --line: #3a3a3d; --line-strong: #58585d;
     --accent: #4c9bff; --accent-soft: #1f3350; --warn-bg: #3a2f14; --warn: #f0c060;
     --danger: #ff6b5e; --chip: #333336; --chip-folder: #2c3a2b; --row-hover: #2a2c31;
   }
@@ -21,6 +21,11 @@ button.danger { color: var(--danger); }
 button.quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 2px 6px; }
 button.quiet:hover { color: var(--text); border-color: var(--line); }
 button.quiet.danger:hover { color: var(--danger); }
+/* Settings › Your data and Backups: actions on your data, so they look like buttons. */
+.data button.quiet { border-color: var(--line-strong); color: var(--text); padding: 2px 10px; }
+.data button.quiet.danger { color: var(--danger); }
+.data button.quiet:hover { border-color: var(--muted); }
+.data button:disabled { opacity: .45; cursor: default; }
 input[type=text], input[type=search], textarea, select {
   background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px;
 }
