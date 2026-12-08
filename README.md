@@ -1,6 +1,6 @@
 # Bookman
 
-A private bookmark manager for Safari on macOS. Search, sort, tag and triage
+A personal bookmark manager for Safari on macOS. Search, sort, tag and triage
 thousands of bookmarks in a fast page in Safari, with nothing leaving your Mac.
 
 - **Private by design:** it runs only on your Mac (127.0.0.1) and makes no outgoing connections, unless you choose to fetch site icons (it asks first).
@@ -12,24 +12,66 @@ thousands of bookmarks in a fast page in Safari, with nothing leaving your Mac.
 
 ## Requirements
 
-- macOS 12.3 or later.
-- Apple's Python 3 (`/usr/bin/python3`, version 3.9 or later), which comes with the Command Line Tools: `xcode-select --install`.
-  Bookman uses only Python's standard library. Its SQLite database uses the SQLite built into Python, which must be version 3.24 or later; every supported macOS has a newer one.
-- `osacompile`, built into macOS, which `bookman install` uses to build the Spotlight apps. Nothing else is installed or downloaded.
-- Safari, used as the interface. Other browsers work too, by opening the address Bookman prints.
+- macOS 12.3 or later, with Safari (Bookman's page runs in it; other browsers work too).
+- Apple's **Command Line Tools**, a free download from Apple of well under 1 GB. You *don't* need the full Xcode app.
+  They provide `python3` and `git`. Many Macs already have them, for example if you've installed Homebrew. Step 1 below checks.
+
+That's all. Bookman uses only what comes with macOS and Python: nothing else is downloaded or installed.
+
+<details><summary>Technical details</summary>
+
+- Python 3.9 or later at `/usr/bin/python3` (Apple's), standard library only. Its built-in SQLite must be 3.24 or
+  later; every supported macOS has a newer one.
+- `osacompile`, built into macOS, builds the two Spotlight apps.
+</details>
 
 ## Install
 
-Download the code into any folder you like, such as Documents, then install:
+All steps are in **Terminal** (in Applications › Utilities, or type "Terminal" in Spotlight). Nothing needs an
+administrator password.
+
+**1. Get the Command Line Tools,** if you don't have them:
 
 ```sh
-git clone https://github.com/ericsfeed/bookman.git
-cd bookman
-./bookman install                      # adds the `bookman` command, Bookman.app and Bookman Ingest.app
-./bookman install --data ~/my-data     # optional: keep your data in a folder of your choice
+xcode-select --install
 ```
 
-`install` does three things, none of which needs an administrator password:
+If a window opens, click **Install** and wait for it to finish (a few minutes). If it says they're
+*already installed*, go on.
+
+**2. Download Bookman** into any folder you like. This puts it in a `bookman` folder in Documents:
+
+```sh
+cd ~/Documents
+git clone https://github.com/ericsfeed/bookman.git
+cd bookman
+```
+
+No git? On the [GitHub page](https://github.com/ericsfeed/bookman), click **Code › Download ZIP** and unzip it (the folder is called `bookman-main`; rename it if you like). Move
+the folder where you want it, then type `cd ` (with a space) in Terminal and drag the folder onto the window, and
+press Return.
+
+**3. Install:**
+
+```sh
+./bookman install
+```
+
+To keep your data somewhere other than the standard place (`~/Library/Application Support/Bookman`), add
+`--data` and a folder, for example `./bookman install --data ~/my-data`.
+
+**4. If `install` says to add a folder to your PATH,** run the one line it prints, then open a new Terminal window.
+(On a new Mac it will.) This makes the `bookman` command work. The Spotlight apps work either way.
+
+**5. Open Bookman:** type `Bookman` in Spotlight. It opens in Safari. Then see [Quick start](#quick-start) to bring
+your bookmarks in.
+
+To update later: in the Bookman folder, run `git pull` (or download the ZIP again), then `./bookman install`.
+To remove: `bookman uninstall`.
+
+### What `install` does
+
+Three things:
 - **Adds the `bookman` command** as a link at `~/.local/bin/bookman`. If that folder isn't on your `PATH` yet
   (it isn't on a new Mac), `install` prints the one line to add to your shell settings.
 - **Builds two small apps in `~/Applications`**, your own Applications folder, so Spotlight finds them:
