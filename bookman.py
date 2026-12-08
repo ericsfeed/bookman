@@ -2302,6 +2302,19 @@ def cmd_where() -> int:
     return 0
 
 
+# AppleScript, shared by both apps: open Bookman, and if it can't start (a full disk, a damaged
+# database...), show bookman's own message rather than nothing. Its errors arrive as the error text.
+OPEN_HANDLER = '''
+on openBookman(cmd)
+    try
+        do shell script cmd & " open > /dev/null"
+    on error m
+        if m starts with "bookman: " then set m to text 10 thru -1 of m
+        display dialog m with title "Bookman" buttons {"OK"} default button 1 with icon caution
+    end try
+end openBookman'''
+
+
 def cmd_install(args=()) -> int:
     """Add the `bookman` command and build the two Spotlight apps with osacompile. Needs no
     administrator password. The Bookman Ingest script below is the only part that may hold Full Disk Access."""
@@ -2350,7 +2363,7 @@ def cmd_install(args=()) -> int:
     for old in OLD_APPS:
         if _remove_app(old):
             print(f"Removed {old}  (the apps now live in {APPS_DIR})")
-    script = f'{APP_MARK}\ndo shell script quoted form of "{launcher}" & " open > /dev/null 2>&1"'
+    script = f'{APP_MARK}\nopenBookman(quoted form of "{launcher}")\n{OPEN_HANDLER}'
     subprocess.run(["osacompile", "-o", str(app), "-e", script], check=True)
     print(f"Spotlight: {app}  (type 'Bookman' in Spotlight)")
     # Bookman Ingest: reads every browser, applies, shows the summary, then opens Bookman.
@@ -2367,15 +2380,16 @@ if needsAccess then
     set r to r & return & return & "To read these, macOS needs you to give Bookman Ingest Full Disk Access." & return & return & "How it's used: Bookman Ingest reads only your browsers' bookmark files (Safari's Bookmarks.plist, Chrome's Bookmarks, Firefox's places.sqlite). It never changes them, never reads anything else, and sends nothing anywhere. The code is open: see read_browser in bookman.py." & return & return & "Be aware: macOS can't limit this permission to those files. It lets the app read almost everything in your account, so grant it only if you trust the code. You can turn it off again at any time in the same place." & return & return & "Alternative, with no special access: in Finder press Shift-Command-G, go to ~/Library/Safari, Option-drag Bookmarks.plist out, then use Import in Bookman. For Chrome or Firefox, export bookmarks from the browser and import the file." & return & return & "To grant it: click Open Settings, drag Bookman Ingest (shown in Finder) into the list and turn it on, then run Bookman Ingest again."
     -- Keep the button in a variable: `result` changes after every statement.
     set choice to button returned of (display dialog r with title "Bookman Ingest" buttons {{"Use Import Instead", "Close", "Open Settings"}} default button 3 with icon caution)
-    if choice is "Use Import Instead" then do shell script cmd & " open > /dev/null 2>&1"
+    if choice is "Use Import Instead" then my openBookman(cmd)
     if choice is "Open Settings" then
         do shell script "open 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles'"
         do shell script "open -R " & quoted form of POSIX path of (path to me)
     end if
 else
     set choice to button returned of (display dialog r with title "Bookman Ingest" buttons {{"Close", "Open Bookman"}} default button 2)
-    if choice is "Open Bookman" then do shell script cmd & " open > /dev/null 2>&1"
-end if'''
+    if choice is "Open Bookman" then my openBookman(cmd)
+end if
+{OPEN_HANDLER}'''
     subprocess.run(["osacompile", "-o", str(INGEST_APP), "-e", ingest], check=True)
     print(f"Spotlight: {INGEST_APP}  (type 'Bookman Ingest')")
     return 0

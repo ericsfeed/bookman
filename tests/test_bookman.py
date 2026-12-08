@@ -1019,6 +1019,10 @@ class InstallTests(unittest.TestCase):
         for script in scripts:
             self.assertNotIn("of result", script)
         self.assertEqual(scripts[1].count("set choice to button returned of (display dialog"), 2)
+        # Both apps show why Bookman couldn't start, rather than throwing its message away.
+        for script in scripts:
+            self.assertNotIn("open > /dev/null 2>&1", script)
+            self.assertIn("on openBookman(cmd)", script)
 
     @unittest.skipUnless(shutil.which("osacompile"), "needs macOS")
     def test_install_never_touches_other_apps(self):
