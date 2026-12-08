@@ -741,6 +741,28 @@ class DatabaseSafetyTests(unittest.TestCase):
         self.assertEqual(err.getvalue(), f"bookman: {bm.BUSY}\n")
 
 
+class PageMatchesServerTests(unittest.TestCase):
+    def test_page_files_fixed_at_start(self):
+        # Updating the code while Bookman runs must not mix a new page with the old server
+        # (that broke Settings once). The server keeps serving the files it started with.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        static = Path(tmp.name) / "static"
+        shutil.copytree(bm.STATIC_DIR, static)
+        with mock.patch.object(bm, "STATIC_DIR", static):
+            store = bm.Store(Path(tmp.name) / "data")
+            self.addCleanup(store.close)
+            srv = bm.App(store, 0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        (static / "app.js").write_text("// a newer version")
+        c = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=5)
+        c.request("GET", "/app.js", headers={"Host": f"127.0.0.1:{srv.port}"})
+        self.assertEqual(c.getresponse().read(), (bm.STATIC_DIR / "app.js").read_bytes())
+        c.close()
+
+
 class RestoreBackupTests(unittest.TestCase):
     """Settings › Backups › Restore: replaces everything, so it needs "restore" typed, and it can be undone."""
 

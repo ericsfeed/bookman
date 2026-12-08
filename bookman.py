@@ -1783,6 +1783,9 @@ class App(ThreadingHTTPServer):
         self.allowed_origins = {f"http://{h}" for h in self.allowed_hosts}
         self.idle = idle
         self.last_seen = time.monotonic()
+        # The page's files, read once at start: the page always matches this server's code, even
+        # if the files change (an update) while it runs. A restart picks up the new ones.
+        self.static = {path: ((STATIC_DIR / name).read_bytes(), ctype) for path, (name, ctype) in STATIC.items()}
 
     def handle_error(self, request, client_address):
         log(error=True)   # the default prints to stderr, which fails on a full disk
@@ -1900,8 +1903,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, reply)
         elif path in STATIC:
             if self._guard(False):
-                name, ctype = STATIC[path]
-                body = (STATIC_DIR / name).read_bytes()
+                body, ctype = self.server.static[path]
                 if path == "/":
                     body = body.replace(b"{{TOKEN}}", self.server.token.encode())
                 self._raw(200, body, ctype)
